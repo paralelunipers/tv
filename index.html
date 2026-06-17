@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Player - M3U8 Stream Viewer</title>
+
+    <!-- Video.js CSS -->
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
+
+    <style>
+        :root {
+            --bg: #0b0b0f;
+            --card-bg: #16161e;
+            --text: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent: #e53935;
+            --accent-hover: #ff5252;
+            --btn-bg: #1e1e2a;
+            --btn-border: #2a2a3a;
+            --btn-text: #cccccc;
+            --active-bg: #e53935;
+            --active-text: #ffffff;
+            --active-border: #e53935;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+            --radius: 12px;
+            --btn-radius: 10px;
+            --transition: 0.2s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 720px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .header .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4caf50;
+            flex-shrink: 0;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+            }
+        }
+
+        .header .title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+
+        .header .channel-label {
+            margin-left: auto;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            background: var(--btn-bg);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            transition: all var(--transition);
+        }
+
+        /* Video Player Wrapper */
+        .player-wrapper {
+            position: relative;
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: #000;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+            aspect-ratio: 16 / 9;
+        }
+
+        .video-js {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--radius);
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .video-js .vjs-big-play-button {
+            background-color: rgba(0, 0, 0, 0.6);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            font-size: 2.5rem;
+            width: 64px;
+            height: 64px;
+            line-height: 60px;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all var(--transition);
+        }
+
+        .video-js:hover .vjs-big-play-button {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        /* Button Group */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .channel-btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 14px 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            letter-spacing: -0.01em;
+            color: var(--btn-text);
+            background: var(--btn-bg);
+            border: 2px solid var(--btn-border);
+            border-radius: var(--btn-radius);
+            cursor: pointer;
+            transition: all var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            white-space: nowrap;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .channel-btn:hover {
+            background: #252536;
+            border-color: #3a3a50;
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .channel-btn:active {
+            transform: scale(0.97);
+            transition: transform 0.08s ease;
+        }
+
+        .channel-btn.active {
+            background: var(--active-bg);
+            border-color: var(--active-border);
+            color: var(--active-text);
+            box-shadow: 0 0 20px rgba(229, 57, 53, 0.35), 0 4px 16px rgba(0, 0, 0, 0.3);
+            animation: active-glow 1.8s ease-in-out infinite;
+        }
+
+        @keyframes active-glow {
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(229, 57, 53, 0.35), 0 4px 16px rgba(0, 0, 0, 0.3);
+            }
+            50% {
+                box-shadow: 0 0 32px rgba(229, 57, 53, 0.55), 0 4px 20px rgba(0, 0, 0, 0.4);
+            }
+        }
+
+        .channel-btn .btn-number {
+            font-size: 1.3rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .channel-btn .btn-label {
+            font-size: 0.8rem;
+            font-weight: 400;
+            opacity: 0.85;
+        }
+
+        /* Status bar */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            padding: 0 4px;
+        }
+
+        .status-indicator {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #4caf50;
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+
+        .status-indicator.loading {
+            background: #ff9800;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 14px;
+                border-radius: 12px;
+            }
+
+            .player-wrapper {
+                border-radius: 8px;
+                margin-bottom: 12px;
+            }
+
+            .button-group {
+                gap: 8px;
+            }
+
+            .channel-btn {
+                padding: 12px 10px;
+                font-size: 0.9rem;
+                border-radius: 8px;
+                min-width: 60px;
+            }
+
+            .channel-btn .btn-number {
+                font-size: 1.1rem;
+            }
+
+            .channel-btn .btn-label {
+                font-size: 0.7rem;
+            }
+
+            .header .title {
+                font-size: 0.95rem;
+            }
+
+            .video-js .vjs-big-play-button {
+                width: 48px;
+                height: 48px;
+                line-height: 44px;
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .button-group {
+                gap: 6px;
+            }
+            .channel-btn {
+                padding: 10px 8px;
+                font-size: 0.8rem;
+                min-width: 50px;
+                gap: 4px;
+            }
+            .channel-btn .btn-number {
+                font-size: 1rem;
+            }
+            .channel-btn .btn-label {
+                font-size: 0.65rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <span class="dot"></span>
+            <span class="title">Stream Player</span>
+            <span class="channel-label" id="channelLabel">Channel 1</span>
+        </div>
+
+        <!-- Video Player -->
+        <div class="player-wrapper">
+            <video
+            id="my-video"
+            class="video-js vjs-fluid vjs-big-play-centered"
+            controls
+            preload="auto"
+            playsinline
+            poster="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='360'><rect fill='%23111118' width='640' height='360'/><text x='50%25' y='50%25' fill='%23555555' font-size='18' font-family='sans-serif' text-anchor='middle' dy='.3em'>Pilih Channel</text></svg>"
+            >
+            <p class="vjs-no-js">
+                Untuk melihat video, aktifkan JavaScript dan pastikan browser mendukung
+                <a href="https://videojs.com/html5-video-support/" target="_blank">video HTML5</a>.
+            </p>
+        </video>
+    </div>
+
+    <!-- Channel Buttons -->
+    <div class="button-group" id="buttonGroup">
+        <button class="channel-btn active" data-channel="1" data-url="satu.m3u8">
+            <span class="btn-number">1</span>
+            <span class="btn-label">Ch 1</span>
+        </button>
+        <button class="channel-btn" data-channel="2" data-url="dua.m3u8">
+            <span class="btn-number">2</span>
+            <span class="btn-label">Ch 2</span>
+        </button>
+        <button class="channel-btn" data-channel="3" data-url="tiga.m3u8">
+            <span class="btn-number">3</span>
+            <span class="btn-label">Ch 3</span>
+        </button>
+		<button class="channel-btn" data-channel="4" data-url="tiga.m3u8">
+            <span class="btn-number">4</span>
+            <span class="btn-label">Ch 4</span>
+        </button>
+    </div>
+
+    <!-- Status -->
+    <div class="status-bar">
+        <span class="status-indicator" id="statusIndicator"></span>
+        <span id="statusText">Siap memutar</span>
+    </div>
+</div>
+
+<!-- Video.js JS -->
+<script src="https://vjs.zencdn.net/8.10.0/video.min.js">
+</script>
+<!-- Video.js HTTP Streaming (HLS) plugin -->
+<script src="https://cdn.jsdelivr.net/npm/@videojs/http-streaming@3.13.0/dist/videojs-http-streaming.min.js">
+</script>
+
+<script>
+    (function() {
+        // ============================================
+        // KONFIGURASI - Ubah URL M3U8 di sini
+        // ============================================
+        const channelConfig = {
+            1: {
+                url: 'https://boladong.live/hls/master.m3u8', // Ganti dengan URL channel 1
+                label: 'Boladong ',
+            },
+            2: {
+                url: 'https://op-group1-swiftservesd-1.dens.tv/s/s107/index.m3u8', // Ganti dengan URL channel 2
+                label: 'TVRI Sport',
+            },
+            3: {
+                url: 'https://play.666666.zip/live/4460932.m3u8', // Ganti dengan URL channel 3
+                label: 'CT Sport',
+            },
+			4: {
+				url: 'http://149.100.19.130:8001/play/a006/index.m3u8',
+				label: 'CH 4'
+			}
+        };
+
+        // ============================================
+        // ELEMENTS
+        // ============================================
+        const videoElement = document.getElementById('my-video');
+        const buttonGroup = document.getElementById('buttonGroup');
+        const channelLabel = document.getElementById('channelLabel');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const allButtons = buttonGroup.querySelectorAll('.channel-btn');
+
+        let currentChannel = 1;
+        let player = null;
+
+        // ============================================
+        // INIT VIDEO.JS
+        // ============================================
+        function initPlayer() {
+            player = videojs(videoElement, {
+                fluid: true,
+                aspectRatio: '16:9',
+                liveui: false,
+                playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 2],
+                controls: true,
+                preload: 'auto',
+                html5: {
+                    vhs: {
+                        overrideNative: true,
+                        enableLowInitialPlaylist: true,
+                        smoothQualityChange: true,
+                        handleManifestRedirects: true,
+                    },
+                },
+            });
+
+            // Event: player siap
+            player.ready(function() {
+                console.log('✅ Video.js player siap.');
+                loadChannel(currentChannel, false); // auto-play = false saat init
+            });
+
+            // Event: mulai loading
+            player.on('waiting', function() {
+                setStatus('loading', 'Memuat stream...');
+            });
+
+            // Event: sedang playing
+            player.on('playing', function() {
+                const ch = channelConfig[currentChannel];
+                setStatus('playing', `Memutar: ${ch.label}`);
+            });
+
+            // Event: pause
+            player.on('pause', function() {
+                setStatus('idle', 'Dijeda');
+            });
+
+            // Event: error
+            player.on('error', function() {
+                const error = player.error();
+                console.error('❌ Video error:', error);
+                setStatus('error', 'Gagal memuat stream. Periksa link M3U8.');
+            });
+
+            // Event: stalled
+            player.on('stalled', function() {
+                setStatus('loading', 'Buffer...');
+            });
+
+            // Event: ended (untuk VOD, non-live)
+            player.on('ended', function() {
+                setStatus('idle', 'Selesai');
+            });
+        }
+
+        // ============================================
+        // LOAD CHANNEL
+        // ============================================
+        function loadChannel(channelNumber, autoPlay = true) {
+            const config = channelConfig[channelNumber];
+            if (!config) {
+                console.warn(`⚠️ Channel ${channelNumber} tidak ditemukan di konfigurasi.`);
+                return;
+            }
+
+            if (!player) {
+                console.warn('⚠️ Player belum diinisialisasi.');
+                return;
+            }
+
+            console.log(`📺 Beralih ke ${config.label} -> ${config.url}`);
+
+            // Update UI
+            currentChannel = channelNumber;
+            channelLabel.textContent = config.label;
+            updateActiveButton(channelNumber);
+            setStatus('loading', `Beralih ke ${config.label}...`);
+
+            // Ganti source
+            player.src({
+                src: config.url,
+                type: 'application/x-mpegURL',
+            });
+
+            // Load dan play
+            player.load();
+
+            if (autoPlay) {
+                const playPromise = player.play();
+                if (playPromise !== undefined) {
+                    playPromise
+                        .then(() => {
+                            console.log('▶️ Playback dimulai.');
+                        })
+                        .catch((err) => {
+                            console.warn('⚠️ Autoplay dicegah browser:', err.message);
+                            setStatus('idle', 'Klik play untuk memulai');
+                        });
+                }
+            }
+        }
+
+        // ============================================
+        // UPDATE ACTIVE BUTTON
+        // ============================================
+        function updateActiveButton(channelNumber) {
+            allButtons.forEach((btn) => {
+                const ch = parseInt(btn.getAttribute('data-channel'), 10);
+                if (ch === channelNumber) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // ============================================
+        // SET STATUS
+        // ============================================
+        function setStatus(state, message) {
+            statusText.textContent = message;
+            statusIndicator.classList.remove('loading');
+            switch (state) {
+                case 'loading':
+                    statusIndicator.classList.add('loading');
+                    statusIndicator.style.background = '#ff9800';
+                    break;
+                case 'playing':
+                    statusIndicator.style.background = '#4caf50';
+                    break;
+                case 'error':
+                    statusIndicator.style.background = '#f44336';
+                    break;
+                case 'idle':
+                default:
+                    statusIndicator.style.background = '#9e9e9e';
+                    break;
+            }
+        }
+
+        // ============================================
+        // BUTTON CLICK HANDLERS
+        // ============================================
+        buttonGroup.addEventListener('click', function(e) {
+            const btn = e.target.closest('.channel-btn');
+            if (!btn) return;
+
+            const channelNumber = parseInt(btn.getAttribute('data-channel'), 10);
+            if (channelNumber === currentChannel) {
+                // Klik channel yang sama -> reload
+                console.log('🔄 Reload channel yang sama.');
+                loadChannel(channelNumber, true);
+                return;
+            }
+
+            loadChannel(channelNumber, true);
+        });
+
+        // ============================================
+        // KEYBOARD SHORTCUT (1, 2, 3 pada keyboard)
+        // ============================================
+        document.addEventListener('keydown', function(e) {
+            // Abaikan jika user sedang mengetik di input
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target
+                .isContentEditable) {
+                return;
+            }
+
+            const key = e.key;
+            if (key === '1' || key === '2' || key === '3') {
+                const channelNumber = parseInt(key, 10);
+                if (channelNumber !== currentChannel) {
+                    loadChannel(channelNumber, true);
+                } else {
+                    loadChannel(channelNumber, true); // reload
+                }
+            }
+        });
+
+        // ============================================
+        // START
+        // ============================================
+        initPlayer();
+
+        console.log('🎬 Video Player siap.');
+        console.log('   Tekan tombol 1, 2, 3 atau klik tombol channel.');
+        console.log('   Gunakan keyboard 1/2/3 untuk switch channel.');
+        console.log('   Konfigurasi URL ada di variabel `channelConfig`.');
+    })();
+</script>
+</body>
+</html>
